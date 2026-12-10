@@ -41,8 +41,8 @@ class PrivacyAdvisorEngine(private val context: Context) {
             val appInfo = pkg.applicationInfo ?: return@mapNotNull null
             if ((appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0) return@mapNotNull null
 
-            val perms = pkg.requestedPermissions.orEmpty()
-            val flags = pkg.requestedPermissionsFlags.orEmpty()
+            val perms = pkg.requestedPermissions ?: emptyArray()
+            val flags = pkg.requestedPermissionsFlags ?: IntArray(0)
             val granted = mutableSetOf<String>()
             for (i in perms.indices) {
                 val isGranted = (i < flags.size && (flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0) ||
