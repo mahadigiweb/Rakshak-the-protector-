@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import buildApkWorkflowRaw from '/android-project/.github/workflows/build-apk.yml?raw';
 
 const rawAndroidFiles = import.meta.glob('/android-project/**/*', {
   query: '?raw',
@@ -33,7 +34,11 @@ function categorize(rel: string): AndroidProjectFile['category'] {
 }
 
 export function getAndroidProjectFiles(): AndroidProjectFile[] {
-  return Object.entries(rawAndroidFiles)
+  const combined: Record<string, string> = {
+    ...rawAndroidFiles,
+    '/android-project/.github/workflows/build-apk.yml': buildApkWorkflowRaw,
+  };
+  return Object.entries(combined)
     .map(([fullPath, content]) => {
       const relativePath = fullPath.replace(/^\/android-project\//, '');
       return {
