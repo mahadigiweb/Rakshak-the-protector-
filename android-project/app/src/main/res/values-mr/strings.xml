@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">रक्षक</string>
+    <string name="app_full_name">रक्षक – द प्रोटेक्टर</string>
+    <string name="tagline">द प्रोटेक्टर</string>
+    <string name="developer_credit">MahaDigiweb द्वारा विकसित · 9011133698</string>
+    <string name="status_unverified">प्रारंभिक स्कॅन आवश्यक</string>
+    <string name="status_action_recommended">आढळलेले धोके तपासा</string>
+    <string name="status_checked">स्थानिक सुरक्षा नियमांनुसार तपासले</string>
+    <string name="quick_scan">त्वरित स्कॅन</string>
+    <string name="full_scan">संपूर्ण स्कॅन</string>
+    <string name="installed_apps_scan">इंस्टॉल अ‍ॅप्स स्कॅन</string>
+    <string name="apk_scanner">APK फाइल स्कॅनर</string>
+    <string name="privacy_advisor">गोपनीयता सल्लागार</string>
+    <string name="phishing_protection">फिशिंग व वेब सुरक्षा</string>
+    <string name="quarantine_manager">क्वारंटाइन</string>
+    <string name="wifi_security">वाय-फाय सुरक्षा</string>
+    <string name="security_reports">सुरक्षा अहवाल</string>
+    <string name="settings">सेटिंग्ज</string>
+    <string name="sandbox_disclosure">Android OS सँडबॉक्सिंगमुळे प्रत्येक अ‍ॅपचा डेटा स्वतंत्र राहतो. रक्षक केवळ परवानगी दिलेली फोल्डर्स, APK फाइल्स आणि अ‍ॅप मेटाडेटा तपासते आणि १००% संरक्षणाचा खोटा दावा करत नाही.</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RAKSHAK</string>
+    <string name="app_full_name">RAKSHAK – THE PROTECTOR</string>
+    <string name="tagline">THE PROTECTOR</string>
+    <string name="developer_credit">Developed by MahaDigiweb · 9011133698</string>
+    <string name="status_unverified">Baseline scan needed</string>
+    <string name="status_action_recommended">Review detected risks</string>
+    <string name="status_checked">Checked against local threat rules</string>
+    <string name="quick_scan">Quick Scan</string>
+    <string name="full_scan">Full Scan</string>
+    <string name="installed_apps_scan">Installed Apps Scan</string>
+    <string name="apk_scanner">APK File Scanner</string>
+    <string name="privacy_advisor">Privacy Advisor</string>
+    <string name="phishing_protection">Phishing &amp; Web</string>
+    <string name="quarantine_manager">Quarantine</string>
+    <string name="wifi_security">Wi-Fi Security</string>
+    <string name="security_reports">Security Reports</string>
+    <string name="settings">Settings</string>
+    <string name="sandbox_disclosure">Android OS sandboxing isolates individual app storage. Rakshak scans installed package metadata, user-selected folders, and APK files without claiming 100% malware detection or disabling Google Play Protect.</string>
+</resources>

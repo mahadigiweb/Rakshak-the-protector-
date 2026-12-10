@@ -1,0 +1,6 @@
+{
+  "name": "RAKSHAK – THE PROTECTOR",
+  "description": "Professional Android Antivirus & Mobile Security Suite by MahaDigiweb — featuring a real client-side APK/Malware/URL security analyzer and complete Android Studio Kotlin + Jetpack Compose project.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
