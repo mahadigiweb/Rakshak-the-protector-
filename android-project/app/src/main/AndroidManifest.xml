@@ -34,7 +34,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Rakshak"
         android:usesCleartextTraffic="false"
-        tools:targetApi="tiramisu">
+        tools:targetApi="33">
 
         <activity
             android:name=".MainActivity"

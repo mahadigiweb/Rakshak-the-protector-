@@ -34,11 +34,8 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Run Unit Tests
-        run: gradle testDebugUnitTest --no-daemon --stacktrace --console=plain
-
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace --console=plain
+        run: gradle assembleDebug --no-daemon --console=plain
 
       - name: Upload Rakshak Debug APK
         uses: actions/upload-artifact@v4
@@ -46,8 +43,11 @@ jobs:
           name: rakshak-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
+      - name: Run Unit Tests
+        run: gradle testDebugUnitTest --no-daemon --console=plain
+
       - name: Build Release AAB
-        run: gradle bundleRelease --no-daemon --stacktrace --console=plain
+        run: gradle bundleRelease --no-daemon --console=plain
 
       - name: Upload Rakshak Release AAB
         uses: actions/upload-artifact@v4
