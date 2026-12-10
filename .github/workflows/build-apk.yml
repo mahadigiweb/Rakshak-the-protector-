@@ -38,7 +38,22 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --console=plain
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --console=plain > build_debug.log 2>&1
+          STATUS=$?
+          cat build_debug.log
+          if [ $STATUS -ne 0 ]; then
+            ERR=$(grep -E "^e: |Execution failed for task|AAPT: error|FAILURE:|What went wrong:" build_debug.log | head -n 12 | tr '\n' ' ')
+            echo "::error title=Debug APK Build Failed::${ERR:-Gradle assembleDebug failed}"
+            {
+              echo "### Debug APK Build Failure"
+              echo '```'
+              tail -n 60 build_debug.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit $STATUS
+          fi
 
       - name: Upload Rakshak Debug APK
         uses: actions/upload-artifact@v4
@@ -47,10 +62,28 @@ jobs:
           path: android-project/app/build/outputs/apk/debug/*.apk
 
       - name: Run Unit Tests
-        run: gradle testDebugUnitTest --no-daemon --console=plain
+        run: |
+          set +e
+          gradle testDebugUnitTest --no-daemon --console=plain > test_debug.log 2>&1
+          STATUS=$?
+          cat test_debug.log
+          if [ $STATUS -ne 0 ]; then
+            ERR=$(grep -E "^e: |Execution failed for task|FAILURE:|What went wrong:" test_debug.log | head -n 12 | tr '\n' ' ')
+            echo "::error title=Unit Tests Failed::${ERR:-Gradle testDebugUnitTest failed}"
+            exit $STATUS
+          fi
 
       - name: Build Release AAB
-        run: gradle bundleRelease --no-daemon --console=plain
+        run: |
+          set +e
+          gradle bundleRelease --no-daemon --console=plain > build_release.log 2>&1
+          STATUS=$?
+          cat build_release.log
+          if [ $STATUS -ne 0 ]; then
+            ERR=$(grep -E "^e: |Execution failed for task|FAILURE:|What went wrong:" build_release.log | head -n 12 | tr '\n' ' ')
+            echo "::error title=Release AAB Build Failed::${ERR:-Gradle bundleRelease failed}"
+            exit $STATUS
+          fi
 
       - name: Upload Rakshak Release AAB
         uses: actions/upload-artifact@v4
