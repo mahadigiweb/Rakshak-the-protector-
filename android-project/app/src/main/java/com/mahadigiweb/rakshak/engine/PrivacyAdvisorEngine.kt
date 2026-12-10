@@ -3,6 +3,7 @@ package com.mahadigiweb.rakshak.engine
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -44,7 +45,7 @@ class PrivacyAdvisorEngine(private val context: Context) {
             val flags = pkg.requestedPermissionsFlags.orEmpty()
             val granted = mutableSetOf<String>()
             for (i in perms.indices) {
-                val isGranted = i < flags.size && (flags[i] and PackageManager.GET_PERMISSIONS) != 0 ||
+                val isGranted = (i < flags.size && (flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0) ||
                     pm.checkPermission(perms[i], pkg.packageName) == PackageManager.PERMISSION_GRANTED
                 if (isGranted) granted.add(perms[i])
             }
