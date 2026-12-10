@@ -15,7 +15,7 @@ export const TRANSLATIONS = {
       quarantine: 'Quarantine',
       wifi: 'Wi-Fi Security',
       reports: 'Reports & PDF',
-      boost: 'RAM & Device',
+      boost: 'Mobile Status & Boost',
       activation: 'Activation Key',
       android: 'Android Studio',
       settings: 'Settings',
@@ -42,6 +42,8 @@ export const TRANSLATIONS = {
       noActivities: 'No security activities recorded yet. Select a file, APK, or URL to begin.',
       scoreExplanation:
         'Score reflects only verified scans completed on this workstation/device, active browser HTTPS/permission posture, and unresolved quarantine alerts.',
+      mobileStatusTitle: 'Live Mobile Status',
+      openMobileStatus: 'Open Mobile Status & Boost',
     },
     scanner: {
       title: 'Malware & File Scanner',
@@ -110,12 +112,12 @@ export const TRANSLATIONS = {
       aboutTitle: 'About RAKSHAK – THE PROTECTOR',
     },
     boost: {
-      title: 'RAM Cleaner, Mobile Booster & Device Info',
-      subtitle: 'Reads live hardware, RAM, storage, battery, and network telemetry and clears origin caches & transient buffers.',
+      title: 'Mobile Status, RAM Cleaner & Booster',
+      subtitle: 'Reads live mobile status, hardware, RAM, storage, battery, and network telemetry and clears origin caches & transient buffers.',
       boostBtn: 'Boost & Clean Cache',
-      refreshBtn: 'Refresh Mobile Info',
+      refreshBtn: 'Refresh Mobile Status',
       ramCard: 'Memory & Cache Optimization',
-      infoCard: 'Live Mobile Hardware & OS Information',
+      infoCard: 'Live Mobile Status & Hardware Information',
       hygieneTitle: 'Android Mobile Performance Checklist',
     },
     activation: {
@@ -144,7 +146,7 @@ export const TRANSLATIONS = {
       quarantine: 'क्वारंटाइन',
       wifi: 'वाय-फाय सुरक्षा',
       reports: 'अहवाल व PDF',
-      boost: 'RAM व मोबाइल',
+      boost: 'मोबाईल स्टेटस व बूस्ट',
       activation: 'अ‍ॅक्टिव्हेशन की',
       android: 'Android Studio',
       settings: 'सेटिंग्ज',
@@ -171,6 +173,8 @@ export const TRANSLATIONS = {
       noActivities: 'अद्याप कोणतीही सुरक्षा नोंद नाही. सुरू करण्यासाठी फाइल, APK किंवा URL निवडा.',
       scoreExplanation:
         'हे गुण केवळ या सत्रात पूर्ण झालेल्या वास्तविक स्कॅन, HTTPS/परवानगी स्थिती आणि क्वारंटाइन नोंदींवर आधारित आहेत.',
+      mobileStatusTitle: 'थेट मोबाईल स्टेटस',
+      openMobileStatus: 'मोबाईल स्टेटस व बूस्टर उघडा',
     },
     scanner: {
       title: 'मालवेअर व फाइल स्कॅनर',
@@ -239,12 +243,12 @@ export const TRANSLATIONS = {
       aboutTitle: 'रक्षक – द प्रोटेक्टर बद्दल',
     },
     boost: {
-      title: 'RAM क्लिनर, मोबाइल बूस्टर व मोबाइल माहिती',
-      subtitle: 'थेट हार्डवेअर, RAM, स्टोरेज, बॅटरी व नेटवर्क माहिती वाचते आणि तात्पुरते बफर्स व कॅशे साफ करते.',
+      title: 'मोबाईल स्टेटस, RAM क्लिनर व बूस्टर',
+      subtitle: 'थेट मोबाईल स्टेटस, हार्डवेअर, RAM, स्टोरेज, बॅटरी व नेटवर्क माहिती वाचते आणि तात्पुरते बफर्स व कॅशे साफ करते.',
       boostBtn: 'RAM बूस्ट आणि कॅशे साफ करा',
-      refreshBtn: 'मोबाइल माहिती रिफ्रेश करा',
+      refreshBtn: 'मोबाईल स्टेटस रिफ्रेश करा',
       ramCard: 'मेमरी व कॅशे ऑप्टिमायझेशन',
-      infoCard: 'थेट मोबाइल हार्डवेअर व OS माहिती',
+      infoCard: 'थेट मोबाईल स्टेटस व हार्डवेअर माहिती',
       hygieneTitle: 'मोबाइल वेग व बॅटरी तपासणी यादी',
     },
     activation: {

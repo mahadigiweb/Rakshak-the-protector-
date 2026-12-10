@@ -4,11 +4,14 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.os.StatFs
+import android.os.SystemClock
 import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -21,19 +24,26 @@ data class MobileDeviceInfo(
     val deviceCode: String,
     val androidVersion: String,
     val apiLevel: Int,
+    val securityPatchLevel: String,
     val supportedAbis: String,
     val cpuCores: Int,
     val totalRamBytes: Long,
     val availableRamBytes: Long,
+    val ramUsedPercent: Int,
     val isLowMemory: Boolean,
     val totalStorageBytes: Long,
     val availableStorageBytes: Long,
+    val storageUsedPercent: Int,
     val batteryPercent: Int,
     val isCharging: Boolean,
     val batteryTempCelsius: Float,
     val isPowerSaveMode: Boolean,
     val screenResolution: String,
-    val densityDpi: Int
+    val densityDpi: Int,
+    val networkTransportLabel: String,
+    val isAdbDebuggingEnabled: Boolean,
+    val isTestKeysBuild: Boolean,
+    val uptimeLabel: String
 )
 
 data class BoostOptimizationResult(
@@ -47,8 +57,8 @@ data class BoostOptimizationResult(
 )
 
 /**
- * Provides genuine Android device telemetry, cache cleanup, and memory optimization
- * using official Android APIs without fabricating RAM freed figures.
+ * Provides genuine Android device telemetry, mobile status health posture, cache cleanup,
+ * and memory optimization using official Android APIs without fabricating RAM freed figures.
  */
 class DeviceBoosterAndInfoEngine(private val context: Context) {
 
@@ -57,9 +67,18 @@ class DeviceBoosterAndInfoEngine(private val context: Context) {
         val memInfo = ActivityManager.MemoryInfo()
         am.getMemoryInfo(memInfo)
 
+        val ramUsedPct = if (memInfo.totalMem > 0L) {
+            (((memInfo.totalMem - memInfo.availMem).coerceAtLeast(0L) * 100.0) / memInfo.totalMem).toInt()
+                .coerceIn(0, 100)
+        } else 0
+
         val stat = StatFs(Environment.getDataDirectory().path)
         val totalStorage = stat.totalBytes
         val availStorage = stat.availableBytes
+        val storageUsedPct = if (totalStorage > 0L) {
+            (((totalStorage - availStorage).coerceAtLeast(0L) * 100.0) / totalStorage).toInt()
+                .coerceIn(0, 100)
+        } else 0
 
         val batteryIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
@@ -73,25 +92,53 @@ class DeviceBoosterAndInfoEngine(private val context: Context) {
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         val dm = context.resources.displayMetrics
 
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val activeCaps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+        val networkLabel = when {
+            activeCaps == null -> "Offline"
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi Connected"
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile Cellular"
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN Active"
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+            else -> "Connected"
+        }
+
+        val adbEnabled = runCatching {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
+        }.getOrDefault(false)
+
+        val testKeys = Build.TAGS?.contains("test-keys") == true
+
+        val uptimeSec = (SystemClock.elapsedRealtime() / 1000L).coerceAtLeast(0L)
+        val hours = uptimeSec / 3600L
+        val mins = (uptimeSec % 3600L) / 60L
+
         return MobileDeviceInfo(
             manufacturer = Build.MANUFACTURER.replaceFirstChar { it.uppercase() },
             model = Build.MODEL,
             deviceCode = Build.DEVICE,
             androidVersion = Build.VERSION.RELEASE,
             apiLevel = Build.VERSION.SDK_INT,
+            securityPatchLevel = Build.VERSION.SECURITY_PATCH,
             supportedAbis = Build.SUPPORTED_ABIS.joinToString(", "),
             cpuCores = Runtime.getRuntime().availableProcessors(),
             totalRamBytes = memInfo.totalMem,
             availableRamBytes = memInfo.availMem,
+            ramUsedPercent = ramUsedPct,
             isLowMemory = memInfo.lowMemory,
             totalStorageBytes = totalStorage,
             availableStorageBytes = availStorage,
+            storageUsedPercent = storageUsedPct,
             batteryPercent = batteryPct,
             isCharging = isCharging,
             batteryTempCelsius = tempTenths / 10f,
             isPowerSaveMode = pm.isPowerSaveMode,
             screenResolution = "${dm.widthPixels} x ${dm.heightPixels}",
-            densityDpi = dm.densityDpi
+            densityDpi = dm.densityDpi,
+            networkTransportLabel = networkLabel,
+            isAdbDebuggingEnabled = adbEnabled,
+            isTestKeysBuild = testKeys,
+            uptimeLabel = "${hours}h ${mins}m"
         )
     }
 

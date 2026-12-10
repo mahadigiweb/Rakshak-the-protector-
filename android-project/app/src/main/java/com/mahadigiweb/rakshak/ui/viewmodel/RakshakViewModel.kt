@@ -42,6 +42,7 @@ data class RakshakUiState(
     val wifiStatus: WifiSecurityStatus? = null,
     val mobileInfo: MobileDeviceInfo? = null,
     val boostResult: BoostOptimizationResult? = null,
+    val recentActivities: List<String> = emptyList(),
     val scheduledScanEnabled: Boolean = false,
     val cloudLookupOptIn: Boolean = false,
     val dnsVpnEnabled: Boolean = false,
@@ -56,7 +57,8 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
     private val _uiState = MutableStateFlow(
         RakshakUiState(
             licenseState = app.keystoreManager.getLicenseState(),
-            mobileInfo = app.deviceBoosterEngine.getMobileDeviceInfo()
+            mobileInfo = app.deviceBoosterEngine.getMobileDeviceInfo(),
+            wifiStatus = app.wifiAnalyzer.analyzeCurrentWifi()
         )
     )
     val uiState: StateFlow<RakshakUiState> = _uiState.asStateFlow()
@@ -73,6 +75,12 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
         .observeMetadata()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    private fun appendActivity(entry: String) {
+        _uiState.update { state ->
+            state.copy(recentActivities = (listOf(entry) + state.recentActivities).take(12))
+        }
+    }
+
     fun toggleTheme() {
         _uiState.update { it.copy(isDarkTheme = !it.isDarkTheme) }
     }
@@ -85,9 +93,15 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(cloudLookupOptIn = enabled) }
     }
 
+    fun setDnsVpnEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(dnsVpnEnabled = enabled) }
+        appendActivity(if (enabled) "Local DNS Phishing Shield started." else "Local DNS Phishing Shield stopped.")
+    }
+
     fun toggleScheduledScan(enabled: Boolean) {
         SecurityScheduler.scheduleDailyScan(app, enabled)
         _uiState.update { it.copy(scheduledScanEnabled = enabled) }
+        appendActivity("Scheduled Daily Audit ${if (enabled) "enabled" else "disabled"}.")
     }
 
     fun runQuickAppsScan() {
@@ -118,6 +132,51 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
                     scanStatusMessage = "Quick scan complete: ${apps.size} apps analyzed, $threats high-risk alerts."
                 )
             }
+            appendActivity("Quick Scan: ${apps.size} apps checked ($threats high-risk).")
+        }
+    }
+
+    fun runFullScan() {
+        viewModelScope.launch {
+            val started = System.currentTimeMillis()
+            _uiState.update {
+                it.copy(
+                    isScanning = true,
+                    scanStatusMessage = "Running full audit: apps, privacy permissions, Wi-Fi & mobile status..."
+                )
+            }
+            val apps = app.appAnalyzer.analyzeInstalledApps(includeSystemApps = true)
+            val privacy = app.privacyAdvisor.auditUserApps()
+            val wifi = app.wifiAnalyzer.analyzeCurrentWifi()
+            val info = app.deviceBoosterEngine.getMobileDeviceInfo()
+            val threats = apps.count { it.riskLevel.name in listOf("HIGH", "CRITICAL") }
+            val completed = System.currentTimeMillis()
+
+            app.database.scanReportDao().insertReport(
+                ScanReportEntity(
+                    scanType = "FULL_DEVICE_AUDIT",
+                    startedAtEpochMs = started,
+                    completedAtEpochMs = completed,
+                    filesInspected = 0,
+                    appsAnalyzed = apps.size,
+                    threatsDetected = threats,
+                    highestSeverity = if (threats > 0) "HIGH" else "NONE",
+                    summaryNotes = "Full audit analyzed ${apps.size} packages, ${privacy.size} privacy findings, Wi-Fi (${wifi.securityStandard}), and mobile health.",
+                    recommendedActions = if (threats > 0) "Review high-risk apps and revoke unnecessary sensitive permissions." else "No high-risk package signatures found in installed apps."
+                )
+            )
+
+            _uiState.update {
+                it.copy(
+                    isScanning = false,
+                    installedApps = apps,
+                    privacyFindings = privacy,
+                    wifiStatus = wifi,
+                    mobileInfo = info,
+                    scanStatusMessage = "Full audit complete: ${apps.size} apps, ${privacy.size} privacy items, RAM ${info.ramUsedPercent}%."
+                )
+            }
+            appendActivity("Full Scan: ${apps.size} packages & ${privacy.size} privacy findings reviewed.")
         }
     }
 
@@ -152,6 +211,7 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
                     scanStatusMessage = "File scan complete: ${results.size} files checked, $threats alert(s)."
                 )
             }
+            appendActivity("File Scan: ${results.size} file(s) inspected ($threats alert(s)).")
         }
     }
 
@@ -165,6 +225,9 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
                     apkReport = report,
                     scanStatusMessage = if (report != null) "APK inspected: ${report.packageName} (${report.verdict})" else "Failed to inspect selected APK."
                 )
+            }
+            if (report != null) {
+                appendActivity("APK Scanner: ${report.packageName} -> ${report.verdict}.")
             }
         }
     }
@@ -180,6 +243,7 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
                     scanStatusMessage = "Privacy audit complete: ${findings.size} apps hold sensitive permissions."
                 )
             }
+            appendActivity("Privacy Audit: ${findings.size} apps with Camera/Mic/Location/SMS access.")
         }
     }
 
@@ -187,12 +251,14 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val result = app.phishingEngine.evaluateUrl(url)
             _uiState.update { it.copy(urlAnalysis = result) }
+            appendActivity("URL Check: ${result.host} -> ${result.verdict}.")
         }
     }
 
     fun refreshWifiSecurity() {
         val status = app.wifiAnalyzer.analyzeCurrentWifi()
         _uiState.update { it.copy(wifiStatus = status) }
+        appendActivity("Wi-Fi Check: ${status.securityStandard} (${status.riskLevel}).")
     }
 
     fun quarantineScanResult(result: FileScanResult) {
@@ -207,18 +273,21 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
                 reason = result.reasons.joinToString("; "),
                 severity = result.severity.name
             )
+            appendActivity("Quarantined: ${result.fileName}.")
         }
     }
 
     fun restoreQuarantineItem(item: QuarantineItemEntity) {
         viewModelScope.launch {
             app.quarantineManager.restoreToExports(item)
+            appendActivity("Restored from Quarantine: ${item.originalFileName}.")
         }
     }
 
     fun deleteQuarantineItem(item: QuarantineItemEntity) {
         viewModelScope.launch {
             app.quarantineManager.permanentlyDelete(item)
+            appendActivity("Deleted permanently: ${item.originalFileName}.")
         }
     }
 
@@ -226,12 +295,15 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val file = app.pdfGenerator.exportReportPdf(report)
             _uiState.update { it.copy(lastExportedPdf = file, scanStatusMessage = "PDF exported: ${file.name}") }
+            appendActivity("PDF Report exported: ${file.name}.")
         }
     }
 
     fun refreshMobileInfo() {
         val info = app.deviceBoosterEngine.getMobileDeviceInfo()
-        _uiState.update { it.copy(mobileInfo = info) }
+        val wifi = app.wifiAnalyzer.analyzeCurrentWifi()
+        _uiState.update { it.copy(mobileInfo = info, wifiStatus = wifi) }
+        appendActivity("Mobile Status refreshed: RAM ${info.ramUsedPercent}%, Battery ${info.batteryPercent}%.")
     }
 
     fun runRamAndCacheBoost() {
@@ -247,6 +319,7 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
                     scanStatusMessage = "Cache cleanup complete · ${result.backgroundProcessesSignaled} background package(s) signaled."
                 )
             }
+            appendActivity("RAM & Cache Boost: signaled ${result.backgroundProcessesSignaled} idle package(s).")
         }
     }
 
@@ -254,16 +327,19 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
         val key = rawKey.trim()
         if (trustedPublicKeyDerBase64.isBlank()) {
             _uiState.update {
-                it.copy(activationFeedback = "Configure your MahaDigiweb release public key or verify via license API.")
+                it.copy(activationFeedback = "Paste your MahaDigiweb ECDSA public key to verify the signed RKSH1 activation key offline.")
             }
             return
         }
         when (val res = app.activationManager.activateWithSignedKey(key, trustedPublicKeyDerBase64)) {
-            is ActivationResult.Activated -> _uiState.update {
-                it.copy(
-                    licenseState = res.state,
-                    activationFeedback = "Activated PRO License for ${res.state.holderName}."
-                )
+            is ActivationResult.Activated -> {
+                _uiState.update {
+                    it.copy(
+                        licenseState = res.state,
+                        activationFeedback = "Activated PRO License for ${res.state.holderName}."
+                    )
+                }
+                appendActivity("License Activated: ${res.state.tier} (${res.state.holderName}).")
             }
             is ActivationResult.Invalid -> _uiState.update {
                 it.copy(activationFeedback = res.reason)
@@ -279,5 +355,6 @@ class RakshakViewModel(application: Application) : AndroidViewModel(application)
                 activationFeedback = "License reset to Free Edition."
             )
         }
+        appendActivity("License reset to Free Edition.")
     }
 }

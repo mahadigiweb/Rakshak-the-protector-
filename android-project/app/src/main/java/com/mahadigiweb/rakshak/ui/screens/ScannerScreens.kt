@@ -1,5 +1,6 @@
 package com.mahadigiweb.rakshak.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,23 +36,133 @@ import com.mahadigiweb.rakshak.data.local.QuarantineItemEntity
 import com.mahadigiweb.rakshak.data.local.ScanReportEntity
 import com.mahadigiweb.rakshak.engine.FileScanResult
 import com.mahadigiweb.rakshak.engine.ThreatVerdict
+import com.mahadigiweb.rakshak.ui.rakshakStrings
+import com.mahadigiweb.rakshak.ui.theme.CrimsonAlert
+import com.mahadigiweb.rakshak.ui.theme.EmeraldAccent
 import com.mahadigiweb.rakshak.ui.viewmodel.RakshakUiState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
-fun ApkScannerScreen(
+fun ScanHubScreen(
     state: RakshakUiState,
-    onPickApk: () -> Unit
+    initialMode: Int = 0,
+    onPickFiles: () -> Unit,
+    onPickApk: () -> Unit,
+    onQuickScanApps: () -> Unit,
+    onRunPrivacyAudit: () -> Unit,
+    onOpenAppSettings: (String) -> Unit,
+    onQuarantineFile: (FileScanResult) -> Unit
 ) {
+    val copy = rakshakStrings(state.languageCode)
+    var selectedMode by remember(initialMode) { mutableIntStateOf(initialMode) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = selectedMode == 0,
+                onClick = { selectedMode = 0 },
+                label = { Text(copy.scanFiles) }
+            )
+            FilterChip(
+                selected = selectedMode == 1,
+                onClick = { selectedMode = 1 },
+                label = { Text(copy.apkScanner) }
+            )
+            FilterChip(
+                selected = selectedMode == 2,
+                onClick = { selectedMode = 2 },
+                label = { Text(copy.installedApps) }
+            )
+            FilterChip(
+                selected = selectedMode == 3,
+                onClick = { selectedMode = 3 },
+                label = { Text(copy.privacyAdvisor) }
+            )
+        }
+
+        if (state.isScanning) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        }
+
+        when (selectedMode) {
+            0 -> FileScannerScreen(state = state, onPickFiles = onPickFiles, onQuarantine = onQuarantineFile)
+            1 -> ApkScannerScreen(state = state, onPickApk = onPickApk)
+            2 -> InstalledAppsScreen(state = state, onRefreshApps = onQuickScanApps)
+            else -> PrivacyAdvisorScreen(state = state, onRunAudit = onRunPrivacyAudit, onOpenAppSettings = onOpenAppSettings)
+        }
+    }
+}
+
+@Composable
+fun FileScannerScreen(
+    state: RakshakUiState,
+    onPickFiles: () -> Unit,
+    onQuarantine: (FileScanResult) -> Unit
+) {
+    val copy = rakshakStrings(state.languageCode)
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Button(onClick = onPickApk, modifier = Modifier.fillMaxWidth()) {
-                Text("Select APK File from Device Storage")
+            Button(onClick = onPickFiles, enabled = !state.isScanning, modifier = Modifier.fillMaxWidth()) {
+                Text(copy.scanFiles)
+            }
+        }
+        if (state.fileScanResults.isEmpty()) {
+            item {
+                Text(
+                    "Select files from Downloads or device storage to inspect real SHA-256 signatures, YARA byte rules, and disguised executable headers.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(state.fileScanResults) { res ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "${res.fileName} — ${res.verdict} (${res.confidencePercent}%)",
+                            fontWeight = FontWeight.Bold,
+                            color = if (res.verdict == ThreatVerdict.SAFE) EmeraldAccent else CrimsonAlert
+                        )
+                        Text("SHA-256: ${res.sha256}", style = MaterialTheme.typography.bodySmall)
+                        res.reasons.forEach { reason ->
+                            Text("• $reason", style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (res.verdict == ThreatVerdict.MALICIOUS || res.verdict == ThreatVerdict.SUSPICIOUS) {
+                            Button(onClick = { onQuarantine(res) }) {
+                                Text("Isolate in Quarantine")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ApkScannerScreen(
+    state: RakshakUiState,
+    onPickApk: () -> Unit
+) {
+    val copy = rakshakStrings(state.languageCode)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Button(onClick = onPickApk, enabled = !state.isScanning, modifier = Modifier.fillMaxWidth()) {
+                Text(copy.selectApkBtn)
             }
         }
         val report = state.apkReport
@@ -84,13 +199,14 @@ fun InstalledAppsScreen(
     state: RakshakUiState,
     onRefreshApps: () -> Unit
 ) {
+    val copy = rakshakStrings(state.languageCode)
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Button(onClick = onRefreshApps, modifier = Modifier.fillMaxWidth()) {
-                Text("Analyze Installed Applications")
+            Button(onClick = onRefreshApps, enabled = !state.isScanning, modifier = Modifier.fillMaxWidth()) {
+                Text(copy.analyzeAppsBtn)
             }
         }
         items(state.installedApps, key = { it.packageName }) { app ->
@@ -112,13 +228,14 @@ fun PrivacyAdvisorScreen(
     onRunAudit: () -> Unit,
     onOpenAppSettings: (String) -> Unit
 ) {
+    val copy = rakshakStrings(state.languageCode)
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Button(onClick = onRunAudit, modifier = Modifier.fillMaxWidth()) {
-                Text("Audit Sensitive App Permissions")
+            Button(onClick = onRunAudit, enabled = !state.isScanning, modifier = Modifier.fillMaxWidth()) {
+                Text(copy.runPrivacyAuditBtn)
             }
         }
         items(state.privacyFindings, key = { it.packageName }) { finding ->
@@ -140,8 +257,10 @@ fun PrivacyAdvisorScreen(
 fun PhishingAndWifiScreen(
     state: RakshakUiState,
     onCheckUrl: (String) -> Unit,
-    onRefreshWifi: () -> Unit
+    onRefreshWifi: () -> Unit,
+    onToggleDnsVpn: (Boolean) -> Unit
 ) {
+    val copy = rakshakStrings(state.languageCode)
     var urlInput by remember { mutableStateOf("") }
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -150,15 +269,15 @@ fun PhishingAndWifiScreen(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Phishing & URL Reputation Check", fontWeight = FontWeight.Bold)
+                    Text(copy.phishingWeb, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = urlInput,
                         onValueChange = { urlInput = it },
                         label = { Text("Enter URL to inspect locally") },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Button(onClick = { onCheckUrl(urlInput) }, enabled = urlInput.isNotBlank()) {
-                        Text("Analyze URL Locally")
+                    Button(onClick = { onCheckUrl(urlInput) }, enabled = urlInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                        Text(copy.analyzeUrlBtn)
                     }
                     state.urlAnalysis?.let { result ->
                         Text("Verdict: ${result.verdict} (${result.host})", fontWeight = FontWeight.SemiBold)
@@ -170,8 +289,10 @@ fun PhishingAndWifiScreen(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Wi-Fi Security Analyzer", fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = onRefreshWifi) { Text("Inspect Current Wi-Fi") }
+                    Text(copy.wifiSecurity, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = onRefreshWifi, modifier = Modifier.fillMaxWidth()) {
+                        Text(copy.inspectWifiBtn)
+                    }
                     state.wifiStatus?.let { wifi ->
                         Text("SSID: ${wifi.ssidDisplay} · ${wifi.securityStandard}")
                         Text("Risk: ${wifi.riskLevel} · Private DNS: ${if (wifi.privateDnsEnabled) "Active" else "Off"}")
@@ -180,19 +301,42 @@ fun PhishingAndWifiScreen(
                 }
             }
         }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(copy.dnsFilterVpn, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Routes DNS queries locally via 9.9.9.9 only after explicit Android VPN consent.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = state.dnsVpnEnabled, onCheckedChange = onToggleDnsVpn)
+                }
+            }
+        }
     }
 }
 
 @Composable
 fun QuarantineAndReportsScreen(
+    state: RakshakUiState,
     quarantineItems: List<QuarantineItemEntity>,
     reports: List<ScanReportEntity>,
     fileResults: List<FileScanResult>,
     onQuarantineResult: (FileScanResult) -> Unit,
     onRestoreItem: (QuarantineItemEntity) -> Unit,
     onDeleteItem: (QuarantineItemEntity) -> Unit,
-    onExportPdf: (ScanReportEntity) -> Unit
+    onExportPdf: (ScanReportEntity) -> Unit,
+    onOpenActivation: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
+    val copy = rakshakStrings(state.languageCode)
     var pendingDelete by remember { mutableStateOf<QuarantineItemEntity?>(null) }
     val fmt = remember { SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()) }
 
@@ -200,6 +344,17 @@ fun QuarantineAndReportsScreen(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onOpenActivation, modifier = Modifier.weight(1f)) {
+                    Text(copy.activationKey)
+                }
+                OutlinedButton(onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
+                    Text(copy.settings)
+                }
+            }
+        }
+
         if (fileResults.any { it.verdict != ThreatVerdict.SAFE }) {
             item { Text("Recent Flagged Files", fontWeight = FontWeight.Bold) }
             items(fileResults.filter { it.verdict != ThreatVerdict.SAFE }) { res ->
@@ -262,8 +417,10 @@ fun SettingsScreen(
     onToggleTheme: () -> Unit,
     onSetLanguage: (String) -> Unit,
     onToggleScheduledScan: (Boolean) -> Unit,
-    onToggleCloudOptIn: (Boolean) -> Unit
+    onToggleCloudOptIn: (Boolean) -> Unit,
+    onOpenActivation: () -> Unit
 ) {
+    val copy = rakshakStrings(state.languageCode)
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -272,15 +429,15 @@ fun SettingsScreen(
             Card {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Dark Navy Theme")
+                        Text(copy.darkTheme)
                         Switch(checked = state.isDarkTheme, onCheckedChange = { onToggleTheme() })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Scheduled Daily App Audit (WorkManager)")
+                        Text(copy.scheduledAudit, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         Switch(checked = state.scheduledScanEnabled, onCheckedChange = onToggleScheduledScan)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Cloud Hash Intelligence (SHA-256 Only)")
+                        Text(copy.cloudLookup, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         Switch(checked = state.cloudLookupOptIn, onCheckedChange = onToggleCloudOptIn)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -292,10 +449,13 @@ fun SettingsScreen(
         }
         item {
             Card {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("RAKSHAK – THE PROTECTOR", fontWeight = FontWeight.Bold)
-                    Text("Developed by MahaDigiweb · Contact: 9011133698", style = MaterialTheme.typography.bodySmall)
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(copy.appTitle, fontWeight = FontWeight.Bold)
+                    Text(copy.developerCredit, style = MaterialTheme.typography.bodySmall)
                     Text("License Tier: ${state.licenseState.tier}", style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = onOpenActivation, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Text(copy.activationKey)
+                    }
                 }
             }
         }

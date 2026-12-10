@@ -82,6 +82,38 @@ export const MobileBoostView: React.FC<MobileBoostViewProps> = ({
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t.boost.subtitle}</p>
       </div>
 
+      {/* Live Mobile Status Posture Banner */}
+      {info && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0E172A] grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">Connection Status</div>
+            <div className="mt-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+              {info.online ? `${info.networkType} · Online` : 'Offline'}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">Battery Status</div>
+            <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+              {info.batteryPercent !== null
+                ? `${info.batteryPercent}% (${info.batteryCharging ? 'Charging' : 'On Battery'})`
+                : 'Restricted'}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">Device RAM</div>
+            <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+              {info.deviceMemoryGb !== null ? `~${info.deviceMemoryGb} GB` : 'Hidden'}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">Transport Security</div>
+            <div className="mt-1 text-sm font-semibold text-blue-600 dark:text-blue-400">
+              {window.location.protocol === 'https:' ? 'HTTPS Encrypted' : 'Local / HTTP'}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* RAM Cleaner & Mobile Booster Action Card */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0E172A] md:p-6 space-y-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -30,6 +30,7 @@ import {
   type ScanReportRecord,
   type UrlAnalysisResult,
 } from '../lib/securityEngine';
+import { readLiveDeviceInfo, type LiveDeviceInfo } from '../lib/deviceOptimizer';
 import { RakshakShieldLogo } from './RakshakShieldLogo';
 
 export type NavTab =
@@ -77,6 +78,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onExportAndroidZip,
 }) => {
   const t = TRANSLATIONS[lang];
+  const [liveStatus, setLiveStatus] = useState<LiveDeviceInfo | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void readLiveDeviceInfo().then((info) => {
+      if (active) setLiveStatus(info);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const latestReport = reports[0] ?? null;
   const totalFilesChecked = reports.reduce(
     (acc, r) => acc + r.filesInspected + r.appsAnalyzed,
@@ -197,6 +210,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <Download className="h-4 w-4 text-slate-500 dark:text-slate-400" />
             <span>{t.dashboard.exportProject}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Live Mobile Status Summary Card */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0E172A]">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0">
+              <Smartphone className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {t.dashboard.mobileStatusTitle}
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                {liveStatus
+                  ? `${liveStatus.userAgentSummary} · ${
+                      liveStatus.deviceMemoryGb ? `RAM ~${liveStatus.deviceMemoryGb} GB` : 'RAM API restricted'
+                    } · ${
+                      liveStatus.batteryPercent !== null ? `Battery ${liveStatus.batteryPercent}%` : 'Battery restricted'
+                    } · ${liveStatus.networkType} (${liveStatus.online ? 'Online' : 'Offline'})`
+                  : 'Reading live device status...'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('boost')}
+            className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-blue-600 hover:bg-slate-50 dark:border-slate-700 dark:text-blue-400 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {t.dashboard.openMobileStatus}
           </button>
         </div>
       </section>
