@@ -37,13 +37,19 @@ class WifiSecurityAnalyzer(private val context: Context) {
         val caps = activeNetwork?.let { cm.getNetworkCapabilities(it) }
         val linkProps: LinkProperties? = activeNetwork?.let { cm.getLinkProperties(it) }
 
+        val privateDns = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            linkProps?.isPrivateDnsActive == true
+        } else {
+            false
+        }
+
         if (caps == null || !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
             return WifiSecurityStatus(
                 isWifiConnected = false,
                 ssidDisplay = "Not connected to Wi-Fi",
                 securityStandard = "N/A",
                 isOpenNetwork = false,
-                privateDnsEnabled = linkProps?.isPrivateDnsActive == true,
+                privateDnsEnabled = privateDns,
                 linkSpeedMbps = null,
                 riskLevel = WifiRiskLevel.UNAVAILABLE,
                 explanation = "Device is currently offline or using mobile cellular data.",
@@ -86,11 +92,6 @@ class WifiSecurityAnalyzer(private val context: Context) {
         }
 
         val isOpen = securityType.startsWith("Open") || securityType.startsWith("WEP")
-        val privateDns = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            linkProps?.isPrivateDnsActive == true
-        } else {
-            false
-        }
 
         val riskLevel = when {
             securityType.startsWith("Open") || securityType.startsWith("WEP") -> WifiRiskLevel.UNSAFE

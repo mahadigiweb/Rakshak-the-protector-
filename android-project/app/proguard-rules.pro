@@ -1,4 +1,9 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 -keep class com.mahadigiweb.rakshak.data.local.** { *; }
+-keep class androidx.security.crypto.** { *; }
+-keep class com.google.crypto.tink.** { *; }
+-dontwarn com.google.crypto.tink.**
+-keep class com.google.protobuf.** { *; }
+-dontwarn com.google.protobuf.**
 -dontwarn javax.annotation.**

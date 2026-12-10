@@ -13,6 +13,7 @@ import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 data class MobileDeviceInfo(
     val manufacturer: String,
@@ -168,6 +169,6 @@ class DeviceBoosterAndInfoEngine(private val context: Context) {
 
     private fun formatMb(bytes: Long): String {
         val mb = bytes / (1024.0 * 1024.0)
-        return String.format("%.2f MB", mb)
+        return String.format(Locale.US, "%.2f MB", mb)
     }
 }

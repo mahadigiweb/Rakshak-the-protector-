@@ -18,25 +18,36 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Accept Android SDK Licenses & Install API 35
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          fi
+          echo "Using ANDROID_HOME=$SDK_ROOT and sdkmanager=$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
       - name: Run Unit Tests
-        run: gradle testDebugUnitTest
+        run: gradle testDebugUnitTest --no-daemon --stacktrace --console=plain
 
       - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Build Release AAB
-        run: gradle bundleRelease
+        run: gradle assembleDebug --no-daemon --stacktrace --console=plain
 
       - name: Upload Rakshak Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: rakshak-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Build Release AAB
+        run: gradle bundleRelease --no-daemon --stacktrace --console=plain
 
       - name: Upload Rakshak Release AAB
         uses: actions/upload-artifact@v4

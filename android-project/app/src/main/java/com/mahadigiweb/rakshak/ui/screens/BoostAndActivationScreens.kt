@@ -28,6 +28,7 @@ import com.mahadigiweb.rakshak.engine.MobileDeviceInfo
 import com.mahadigiweb.rakshak.security.LicenseTier
 import com.mahadigiweb.rakshak.ui.theme.EmeraldAccent
 import com.mahadigiweb.rakshak.ui.viewmodel.RakshakUiState
+import java.util.Locale
 
 @Composable
 fun BoostAndMobileInfoScreen(
@@ -152,5 +153,5 @@ fun ActivationKeyScreen(
     }
 }
 
-private fun formatGb(bytes: Long): String = String.format("%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
-private fun formatMb(bytes: Long): String = String.format("%.2f MB", bytes / (1024.0 * 1024.0))
+private fun formatGb(bytes: Long): String = String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+private fun formatMb(bytes: Long): String = String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
